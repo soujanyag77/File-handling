@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Pythonia Trials — File Handling Live Activities</title>
+<style>
+  @font-face { font-family: 'CambriaFallback'; src: local('Cambria'); }
+  :root{
+    --bg:#10133A; --bg2:#191D4F; --bg3:#20255E; --card:#1B1F52;
+    --gold:#E8B94E; --goldlt:#F4D97F; --purple:#8B6FD1; --ice:#BFD7FF;
+    --muted:#9AA3CC; --green:#6FCF97; --red:#EF7B72; --white:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:
+      radial-gradient(1200px 700px at 15% -10%, #241a4f 0%, transparent 60%),
+      radial-gradient(1000px 600px at 110% 10%, #1a2258 0%, transparent 55%),
+      var(--bg);
+    font-family: Calibri, 'Segoe UI', Arial, sans-serif; color:var(--white);
+    padding:28px 22px 60px;
+  }
+  h1{
+    font-family: Cambria, Georgia, serif; text-align:center; color:var(--gold);
+    font-size:2.3rem; margin:0 0 4px; letter-spacing:0.5px;
+  }
+  .subtitle{ text-align:center; color:var(--ice); font-style:italic; margin-bottom:22px; font-size:1rem;}
+  .tabs{ display:flex; justify-content:center; gap:10px; margin-bottom:26px; flex-wrap:wrap;}
+  .tab{
+    background:var(--bg2); border:1px solid #3a3f86; color:var(--muted); padding:10px 20px;
+    border-radius:999px; cursor:pointer; font-weight:bold; font-size:0.95rem; transition:.2s;
+  }
+  .tab.active{ background:var(--gold); color:var(--bg); border-color:var(--gold);}
+  .tab:hover{ color:var(--white); }
+  .panel{ display:none; max-width:980px; margin:0 auto;}
+  .panel.active{ display:block;}
+  .card{
+    background:var(--card); border:1px solid #34397a; border-radius:14px; padding:22px 26px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35); margin-bottom:20px;
+  }
+  .card h2{ color:var(--goldlt); font-family:Cambria, serif; margin-top:0;}
+  .card p.instr{ color:var(--ice); font-style:italic; font-size:.95rem;}
+
+  /* Drag-drop game 1 & 2 shared */
+  .board{ display:flex; gap:18px; flex-wrap:wrap; justify-content:center; margin:18px 0;}
+  .bin{
+    flex:1 1 200px; min-height:230px; background:var(--bg2); border:2px dashed #4a4fa0;
+    border-radius:12px; padding:12px; text-align:center;
+  }
+  .bin h3{ margin:4px 0 12px; font-size:1.05rem; }
+  .bin.over{ border-color:var(--gold); background:#232a6b;}
+  .pool{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; min-height:60px;
+    padding:10px; border-radius:10px; background:#161a49; margin-bottom:14px;}
+  .chip{
+    background:var(--bg3); border:1px solid var(--purple); color:var(--white); padding:9px 14px;
+    border-radius:8px; cursor:grab; font-size:.9rem; user-select:none; font-family:'Courier New',monospace;
+  }
+  .chip.placed{ margin:4px auto; display:inline-block;}
+  .chip:active{ cursor:grabbing;}
+  .chip.correct{ border-color:var(--green); background:#1c3f31;}
+  .chip.wrong{ border-color:var(--red); background:#3f1c1c;}
+  .drop-target{ min-height:36px; }
+  .actions{ text-align:center; margin-top:14px;}
+  button.act{
+    background:var(--gold); color:var(--bg); border:none; padding:10px 22px; border-radius:8px;
+    font-weight:bold; cursor:pointer; font-size:.95rem; margin:4px;
+  }
+  button.act.secondary{ background:transparent; border:1px solid var(--muted); color:var(--muted);}
+  button.act:hover{ filter:brightness(1.1);}
+  .score{ text-align:center; font-size:1.2rem; color:var(--goldlt); font-weight:bold; margin-top:8px;}
+  .feedback{ text-align:center; margin-top:10px; font-style:italic; min-height:22px; color:var(--ice);}
+
+  /* Quiz */
+  .qwrap{ display:none; }
+  .qwrap.show{ display:block; }
+  .qtext{ font-size:1.25rem; font-weight:bold; color:var(--white); margin-bottom:16px;}
+  .opt{
+    display:block; width:100%; text-align:left; background:var(--bg2); border:1px solid #3a3f86;
+    color:var(--white); padding:14px 18px; margin-bottom:10px; border-radius:10px; cursor:pointer;
+    font-size:1rem; transition:.15s;
+  }
+  .opt:hover{ border-color:var(--gold); }
+  .opt.correct{ background:#1c3f31; border-color:var(--green);}
+  .opt.wrong{ background:#3f1c1c; border-color:var(--red);}
+  .qmeta{ display:flex; justify-content:space-between; color:var(--muted); font-size:.9rem; margin-bottom:6px;}
+  .progressbar{ height:6px; background:#161a49; border-radius:4px; overflow:hidden; margin-bottom:18px;}
+  .progressfill{ height:100%; background:var(--gold); width:0%; transition:width .3s;}
+  .final{ text-align:center; }
+  .final .bignum{ font-size:3rem; color:var(--gold); font-weight:bold; font-family:Cambria,serif;}
+
+  footer{ text-align:center; color:var(--muted); font-size:.8rem; margin-top:30px;}
+</style>
+</head>
+<body>
+
+<h1>🔮 The Pythonia Trials</h1>
+<div class="subtitle">Live classroom activities for File Handling in Python — Class XII CS</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="sort">🗂️ Sort the Scrolls</div>
+  <div class="tab" data-tab="modes">🔑 Match the Mode</div>
+  <div class="tab" data-tab="quiz">⚡ Rapid Quiz</div>
+</div>
+
+<!-- ============ GAME 1: SORT THE SCROLLS ============ -->
+<div class="panel active" id="panel-sort">
+  <div class="card">
+    <h2>Sort the Scrolls — Text, Binary or CSV?</h2>
+    <p class="instr">Drag each scroll into the archive it belongs to. Project this on screen and call students up one at a time.</p>
+    <div class="pool" id="sort-pool"></div>
+    <div class="board">
+      <div class="bin" data-bin="Text"><h3>📜 Hall of Text</h3><div class="drop-target" id="bin-Text"></div></div>
+      <div class="bin" data-bin="Binary"><h3>🔮 Vault of Shadows (Binary)</h3><div class="drop-target" id="bin-Binary"></div></div>
+      <div class="bin" data-bin="CSV"><h3>📊 Ledger Chamber (CSV)</h3><div class="drop-target" id="bin-CSV"></div></div>
+    </div>
+    <div class="actions">
+      <button class="act" onclick="checkSort()">Check My Answers</button>
+      <button class="act secondary" onclick="resetSort()">Reset</button>
+    </div>
+    <div class="feedback" id="sort-feedback"></div>
+  </div>
+</div>
+
+<!-- ============ GAME 2: MATCH THE MODE ============ -->
+<div class="panel" id="panel-modes">
+  <div class="card">
+    <h2>Match the Mode — Drag each mode to its correct meaning</h2>
+    <p class="instr">Drag each mode chip onto the description card it matches.</p>
+    <div class="pool" id="modes-pool"></div>
+    <div class="board" id="modes-board"></div>
+    <div class="actions">
+      <button class="act" onclick="checkModes()">Check My Answers</button>
+      <button class="act secondary" onclick="resetModes()">Reset</button>
+    </div>
+    <div class="feedback" id="modes-feedback"></div>
+  </div>
+</div>
+
+<!-- ============ QUIZ ============ -->
+<div class="panel" id="panel-quiz">
+  <div class="card">
+    <div class="qmeta"><span id="qcounter">Question 1 of 8</span><span id="qscore">Score: 0</span></div>
+    <div class="progressbar"><div class="progressfill" id="progressfill"></div></div>
+    <div class="qwrap show" id="qwrap">
+      <div class="qtext" id="qtext"></div>
+      <div id="qoptions"></div>
+    </div>
+    <div class="final" id="qfinal" style="display:none;">
+      <div class="bignum" id="finalScore"></div>
+      <p>Great work, apprentice of Pythonia!</p>
+      <button class="act" onclick="startQuiz()">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<footer>Companion app for "The Pythonia Chronicles: File Handling in Python" · Class XII CS · Project this in a browser during class</footer>
+
+<script>
+/* ---------------- TAB SWITCHING ---------------- */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-'+t.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------------- GENERIC DRAG HELPERS ---------------- */
+function makeDraggable(chip){
+  chip.draggable = true;
+  chip.addEventListener('dragstart', e=>{
+    e.dataTransfer.setData('text/plain', chip.dataset.id);
+    setTimeout(()=>chip.style.opacity='0.4',0);
+  });
+  chip.addEventListener('dragend', ()=>{ chip.style.opacity='1'; });
+}
+function enableDropZone(zone, onDrop){
+  zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.closest('.bin')?.classList.add('over'); });
+  zone.addEventListener('dragleave', ()=>{ zone.closest('.bin')?.classList.remove('over'); });
+  zone.addEventListener('drop', e=>{
+    e.preventDefault();
+    zone.closest('.bin')?.classList.remove('over');
+    const id = e.dataTransfer.getData('text/plain');
+    const chip = document.querySelector('[data-id="'+id+'"]');
+    if(chip){ chip.classList.add('placed'); zone.appendChild(chip); }
+    onDrop && onDrop();
+  });
+}
+
+/* ---------------- GAME 1: SORT THE SCROLLS ---------------- */
+const sortItems = [
+  {id:'s1', label:'marks.csv', answer:'CSV'},
+  {id:'s2', label:'story.py', answer:'Text'},
+  {id:'s3', label:'photo.jpg', answer:'Binary'},
+  {id:'s4', label:'notes.txt', answer:'Text'},
+  {id:'s5', label:'game_save.dat', answer:'Binary'},
+  {id:'s6', label:'employees.csv', answer:'CSV'},
+];
+function buildSort(){
+  const pool = document.getElementById('sort-pool');
+  pool.innerHTML='';
+  ['Text','Binary','CSV'].forEach(b=>document.getElementById('bin-'+b).innerHTML='');
+  const shuffled = [...sortItems].sort(()=>Math.random()-0.5);
+  shuffled.forEach(it=>{
+    const chip = document.createElement('div');
+    chip.className='chip'; chip.textContent=it.label; chip.dataset.id=it.id; chip.dataset.answer=it.answer;
+    makeDraggable(chip);
+    pool.appendChild(chip);
+  });
+}
+['Text','Binary','CSV'].forEach(b=>enableDropZone(document.getElementById('bin-'+b)));
+function checkSort(){
+  let correct=0, total=sortItems.length;
+  sortItems.forEach(it=>{
+    const chip = document.querySelector('[data-id="'+it.id+'"]');
+    const parentBin = chip.closest('.bin');
+    const inBin = parentBin ? parentBin.dataset.bin : null;
+    chip.classList.remove('correct','wrong');
+    if(inBin === it.answer){ chip.classList.add('correct'); correct++; }
+    else if(inBin){ chip.classList.add('wrong'); }
+  });
+  document.getElementById('sort-feedback').textContent =
+    correct===total ? `🎉 Perfect! ${correct}/${total} scrolls sorted correctly!` : `${correct}/${total} correct so far — fix the red ones and check again.`;
+}
+function resetSort(){ document.getElementById('sort-feedback').textContent=''; buildSort(); }
+buildSort();
+
+/* ---------------- GAME 2: MATCH THE MODE ---------------- */
+const modeItems = [
+  {id:'m1', mode:'r', desc:'Read only. File must already exist.'},
+  {id:'m2', mode:'w', desc:'Write only. Erases existing content or creates a new file.'},
+  {id:'m3', mode:'a', desc:'Append. Adds data at the end; creates file if absent.'},
+  {id:'m4', mode:'r+', desc:'Read & write. File must exist; nothing is erased.'},
+];
+function buildModes(){
+  const pool = document.getElementById('modes-pool');
+  const board = document.getElementById('modes-board');
+  pool.innerHTML=''; board.innerHTML='';
+  const shuffledModes = [...modeItems].sort(()=>Math.random()-0.5);
+  shuffledModes.forEach(it=>{
+    const chip = document.createElement('div');
+    chip.className='chip'; chip.textContent = it.mode; chip.dataset.id=it.id;
+    makeDraggable(chip);
+    pool.appendChild(chip);
+  });
+  const shuffledDesc = [...modeItems].sort(()=>Math.random()-0.5);
+  shuffledDesc.forEach(it=>{
+    const bin = document.createElement('div');
+    bin.className='bin'; bin.dataset.bin = it.id;
+    bin.innerHTML = `<h3 style="font-size:.9rem;">${it.desc}</h3><div class="drop-target" id="modebin-${it.id}"></div>`;
+    board.appendChild(bin);
+    enableDropZone(bin.querySelector('.drop-target'));
+  });
+}
+function checkModes(){
+  let correct=0, total=modeItems.length;
+  modeItems.forEach(it=>{
+    const chip = document.querySelector('[data-id="'+it.id+'"]');
+    const parentBin = chip.closest('.bin');
+    chip.classList.remove('correct','wrong');
+    if(parentBin && parentBin.dataset.bin === it.id){ chip.classList.add('correct'); correct++; }
+    else if(parentBin){ chip.classList.add('wrong'); }
+  });
+  document.getElementById('modes-feedback').textContent =
+    correct===total ? `🎉 Perfect! All ${total} modes matched correctly!` : `${correct}/${total} correct so far — fix the red ones and check again.`;
+}
+function resetModes(){ document.getElementById('modes-feedback').textContent=''; buildModes(); }
+buildModes();
+
+/* ---------------- QUIZ ---------------- */
+const quizData = [
+  {q:"Which mode opens a file for both reading and writing WITHOUT erasing existing content?", opts:["w+","r+","a","wb"], correct:1},
+  {q:"What does f.tell() return immediately after opening a file in 'r' mode?", opts:["-1","The file size","0","1"], correct:2},
+  {q:"Which module lets you store Python objects (lists, dicts) in a binary file?", opts:["csv","os","pickle","sys"], correct:2},
+  {q:"Which method reads the ENTIRE file and returns it as one string?", opts:["readline()","readlines()","read()","split()"], correct:2},
+  {q:"Which exception must you catch when reading a binary file until its end with pickle.load()?", opts:["ValueError","EOFError","IOError","StopIteration"], correct:1},
+  {q:"csv.reader() returns each row as a list of which data type, by default?", opts:["Integers","Strings","Floats","Booleans"], correct:1},
+  {q:"Which file mode is used to open a binary file for appending?", opts:["a","ab","wb","rb"], correct:1},
+  {q:"An absolute path always starts from:", opts:["The current folder","The desktop","The root directory","The Python file itself"], correct:2},
+];
+let qIndex=0, qScore=0;
+function startQuiz(){
+  qIndex=0; qScore=0;
+  document.getElementById('qfinal').style.display='none';
+  document.getElementById('qwrap').classList.add('show');
+  renderQuestion();
+}
+function renderQuestion(){
+  const d = quizData[qIndex];
+  document.getElementById('qcounter').textContent = `Question ${qIndex+1} of ${quizData.length}`;
+  document.getElementById('qscore').textContent = `Score: ${qScore}`;
+  document.getElementById('progressfill').style.width = (qIndex/quizData.length*100)+'%';
+  document.getElementById('qtext').textContent = d.q;
+  const optsDiv = document.getElementById('qoptions');
+  optsDiv.innerHTML='';
+  d.opts.forEach((o,i)=>{
+    const b = document.createElement('button');
+    b.className='opt'; b.textContent = o;
+    b.onclick = ()=>selectAnswer(i);
+    optsDiv.appendChild(b);
+  });
+}
+function selectAnswer(i){
+  const d = quizData[qIndex];
+  const buttons = document.querySelectorAll('#qoptions .opt');
+  buttons.forEach(b=>b.onclick=null);
+  buttons[d.correct].classList.add('correct');
+  if(i!==d.correct){ buttons[i].classList.add('wrong'); } else { qScore++; }
+  setTimeout(()=>{
+    qIndex++;
+    if(qIndex < quizData.length){ renderQuestion(); }
+    else{
+      document.getElementById('progressfill').style.width='100%';
+      document.getElementById('qwrap').classList.remove('show');
+      document.getElementById('qfinal').style.display='block';
+      document.getElementById('finalScore').textContent = qScore+' / '+quizData.length;
+      document.getElementById('qscore').textContent = `Score: ${qScore}`;
+    }
+  }, 1100);
+}
+startQuiz();
+</script>
+</body>
+</html>
